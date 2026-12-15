@@ -1,0 +1,23 @@
+From be9bc6fc89d70f2f826d4a53da14185711f1a82a Mon Sep 17 00:00:00 2001
+From: Steen Hegelund <steen.hegelund@microchip.com>
+Date: Tue, 2 Dec 2025 15:09:16 +0100
+Subject: [PATCH] rpi_arm64_defconfig: add support for FIT images
+
+Upstream-Status: Pending
+
+---
+ configs/rpi_arm64_defconfig | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/configs/rpi_arm64_defconfig b/configs/rpi_arm64_defconfig
+index d282d509ce8..ca4404e3878 100644
+--- a/configs/rpi_arm64_defconfig
++++ b/configs/rpi_arm64_defconfig
+@@ -52,3 +52,4 @@ CONFIG_SYS_WHITE_ON_BLACK=y
+ CONFIG_CONSOLE_SCROLL_LINES=10
+ CONFIG_PHYS_TO_BUS=y
+ CONFIG_OF_LIBFDT_OVERLAY=y
++CONFIG_FIT=y
+-- 
+2.43.0
+

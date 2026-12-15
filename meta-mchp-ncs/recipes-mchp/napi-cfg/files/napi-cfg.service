@@ -1,0 +1,14 @@
+[Unit]
+Description=Apply per NAPI and DSA conduit network settings
+After=systemd-udev-settle.service
+Before=network-pre.target
+Wants=network-pre.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/napi-cfg-conduit
+ExecStart=/usr/bin/napi-cfg
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

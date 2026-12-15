@@ -1,0 +1,48 @@
+#!/bin/sh
+#
+# Start the network....
+#
+
+# Debian ifupdown needs the /run/network lock directory
+mkdir -p /run/network
+
+IFNAMES="eth0"
+
+function do_start()
+{
+	for ifname in $IFNAMES; do
+		ip link set dev $ifname up
+		udhcpc -i $ifname -t 5 -b
+	done
+}
+
+function do_stop()
+{
+	for ifname in $IFNAMES; do
+		ip link set dev $ifname down
+	done
+}
+
+
+case "$1" in
+  start)
+	printf "Starting network: "
+	do_start
+	[ $? = 0 ] && echo "OK" || echo "FAIL"
+	;;
+  stop)
+	printf "Stopping network: "
+	do_stop
+	[ $? = 0 ] && echo "OK" || echo "FAIL"
+	;;
+  restart|reload)
+	"$0" stop
+	"$0" start
+	;;
+  *)
+	echo "Usage: $0 {start|stop|restart}"
+	exit 1
+esac
+
+exit $?
+

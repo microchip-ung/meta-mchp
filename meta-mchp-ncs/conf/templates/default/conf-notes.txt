@@ -1,0 +1,94 @@
+### Shell environment set up for builds. ###
+
+You can now run '[MACHINE=<machine>] bitbake <target>'
+
+Microchip NCS supported machines and their targets are:
+
++-----------+---------------------------------+
+| Machine   | Target                          |
++-----------+---------------------------------+
+| lan969x   | mchp-standalone-image           |
+|           | mchp-standalone-gpt-image       |
++-----------+---------------------------------+
+| lan966x   | mchp-standalone-image           |
+|           | mchp-standalone-gpt-image       |
++-----------+---------------------------------+
+| sparx5    | mchp-standalone-image           |
+|           | mchp-standalone-gpt-image       |
+|           | mchp-standalone-ubi-image       |
++-----------+---------------------------------+
+| rpi4cm    | mchp-standalone-image           |
+|           | mchp-standalone-gpt-image       |
++-----------+---------------------------------+
+| vsc7514   | mchp-standalone-mini-image      |
++-----------+---------------------------------+
+| sama7d65  | mchp-sama7d65-image             |
+|           | mchp-sama7d65-gpt-image         |
++-----------+---------------------------------+
+
+Microchip targets and their contents:
+
++-------------------------------+--------------------------------------------------------------------------------------+
+| Target                        | Content                                                                              |
++-------------------------------+--------------------------------------------------------------------------------------+
+| mchp-standalone-mini-image    | Busybox and some basic test and file utilities                                       |
+| mchp-standalone-image         | Busybox, iproute2, bridgectl and some test utilities                                 |
+| mchp-standalone-gpt-image     | GPT version of mchp-standalone-image                                                 |
+| mchp-standalone-ubi-image     | UBI version of mchp-standalone-image                                                 |
+| mchp-sama7d65-image           | SAMA7D65: systemd, NCS networking stack, LAN9645x tools, BT, WiFi, Python            |
+| mchp-sama7d65-gpt-image       | SD card version of mchp-sama7d65-image                                               |
++-------------------------------+--------------------------------------------------------------------------------------+
+
+Below is a table of artifacts you will find after the build has completed.
+Not all combinations of machine and target produces the same set of artifacts.
+
+NOTE: Each image recipe generates its own FIT image containing kernel + DTBs + rootfs.
+Build the specific image (mchp-standalone-image, mchp-sama7d65-image, etc.) to get its FIT.
+
+Artifact names share one scheme across all machines, including sama7d65.
+<image> is the image target you build and <machine> is the MACHINE. For the FIT
+and SquashFS rows <image> is the runnable image (mchp-standalone-image,
+mchp-standalone-mini-image, mchp-sama7d65-image). For the Ext4 and GPT rows
+<image> is the disk variant (mchp-standalone-gpt-image, mchp-sama7d65-gpt-image).
+For sama7d65 the .gpt file is the bootable SD card image.
+
++--------------------+-----------------------------------------------------------+-------------------------------------+
+| Location/Artifact  | build/tmp-mchp-glibc/deploy/images/<machine>              | Availability                        |
++--------------------+-----------------------------------------------------------+-------------------------------------+
+| FIT Image          | fitImage-<image>-<machine>.bin                            | All                                 |
+| Kernel Image       | fitImage-linux.bin-<machine>                              | All                                 |
+| Bare FIT Image     | Image.itb                                                 | All                                 |
+| FIP                | fip.bin                                                   | lan969x, lan966x                    |
+| SquashFS           | <image>-<machine>.rootfs.squashfs                         | All                                 |
+| Ext4 Disk Image    | <image>-<machine>.rootfs.ext4                             | All except vsc7514                  |
+| GPT / SD Card      | <image>-<machine>.rootfs.gpt                              | All except vsc7514                  |
+| UBI Disk Image     | mchp-standalone-ubi-image-<machine>.rootfs.ubifs          | sparx5                              |
+| U-Boot Image       | u-boot-<machine>.bin                                      | All                                 |
+| U-Boot Image       | u-boot-<machine>.bin-emmc                                 | sparx5                              |
+| U-Boot Image       | u-boot-<machine>.bin-nand                                 | sparx5                              |
+| U-Boot Env         | u-boot-mchp-initial-env-<machine>                         | All                                 |
+| U-Boot Env         | u-boot-mchp-initial-env-<machine>-emmc                    | sparx5                              |
+| U-Boot Env         | u-boot-mchp-initial-env-<machine>-nand                    | sparx5                              |
+| U-Boot Env         | uboot.env                                                 | rpi4cm, sama7d65                    |
+| DT Overlays        | overlays/*.dtbo                                           | lan969x, lan966x, sama7d65          |
+| AT91Bootstrap      | boot-plaintextimg.bin                                     | sama7d65                            |
+| RPi boot files     | config.txt, fixup4.dat, start4.elf                        | rpi4cm                              |
++--------------------+-----------------------------------------------------------+-------------------------------------+
+
+### Regenerating the artifacts  ###
+
+If you need to regenerate the artifacts in the output folder, you will need to clean the meta-mchp recipes
+that produce them. The recipes listed below are all implemented in the meta-mchp layer:
+
+```bash
+MACHINE=lan969x bitbake mchp-standalone-image mchp-standalone-gpt-image fit-installer u-boot-mchp linux-mchp fiptool-native tfa dts-overlays -c cleanall
+MACHINE=lan966x bitbake mchp-standalone-image mchp-standalone-gpt-image fit-installer u-boot-mchp linux-mchp fiptool-native tfa dts-overlays -c cleanall
+MACHINE=sparx5 bitbake mchp-standalone-image mchp-standalone-gpt-image mchp-standalone-ubi-image fit-installer u-boot-mchp linux-mchp -c cleanall
+MACHINE=rpi4cm bitbake mchp-standalone-image mchp-standalone-gpt-image u-boot-mchp linux-mchp -c cleanall
+MACHINE=vsc7514 bitbake mchp-standalone-mini-image u-boot-mchp linux-mchp -c cleanall
+MACHINE=sama7d65 bitbake mchp-sama7d65-image mchp-sama7d65-gpt-image u-boot-mchp linux-mchp-sama7d65 at91bootstrap dts-overlays -c cleanall
+```
+
+Other commonly useful commands are:
+ - 'devtool' and 'recipetool' handle common recipe tasks
+ - 'oe-pkgdata-util' handles common target package tasks

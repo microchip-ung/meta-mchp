@@ -1,0 +1,78 @@
+From: Jens Emil Schulz Ostergaard <jensemil.schulzostergaard@microchip.com>
+Date: Fri, 4 Sep 2026 11:40:00 +0200
+Subject: [PATCH] readlink: implement the -e option
+
+coreutils readlink has both -f and -e. Both canonicalize by following
+every symlink in every component, and differ only in what they require to
+exist: -f allows the final component to be missing, -e requires every
+component to be present and fails otherwise.
+
+busybox implements -f via xmalloc_realpath_coreutils() and rejects -e. A
+comment in readlink.c claims the busybox -f already behaves like the
+coreutils -e, but that is not so. For a missing final component
+
+  readlink -f /etc/does-not-exist
+
+prints the path and exits 0 on both coreutils and busybox, whereas the
+coreutils -e prints nothing and exits 1. So -e cannot be a plain alias
+for -f; it needs an existence check on the canonicalized result.
+
+Add -e as its own option bit and discard the result when the canonicalized
+path does not exist. -e now matches coreutils for an existing file, an
+existing symlink, a missing final component and a missing directory
+component, and -f is unchanged.
+
+The kernel networking selftests need this. Both
+tools/testing/selftests/net/lib.sh and net/forwarding/lib.sh locate
+themselves with
+
+  net_dir=$(dirname "$(readlink -e "${BASH_SOURCE[0]}")")
+
+which resolves to the wrong directory when readlink rejects -e, so the
+shell library the harness depends on is never sourced and every test body
+is silently skipped.
+
+Upstream-Status: Pending
+---
+--- a/coreutils/readlink.c
++++ b/coreutils/readlink.c
+@@ -25,7 +25,7 @@
+ //kbuild:lib-$(CONFIG_READLINK) += readlink.o
+ 
+ //usage:#define readlink_trivial_usage
+-//usage:	IF_FEATURE_READLINK_FOLLOW("[-fnv] ")
++//usage:	IF_FEATURE_READLINK_FOLLOW("[-efnv] ")
+ //usage:	IF_NOT_FEATURE_READLINK_FOLLOW("[-n] ")
+ //usage:	"FILE"
+ //usage:#define readlink_full_usage "\n\n"
+@@ -33,6 +33,7 @@
+ //usage:     "\n	-n	Don't add newline"
+ //usage:	IF_FEATURE_READLINK_FOLLOW(
+ //usage:     "\n	-f	Canonicalize by following all symlinks"
++//usage:     "\n	-e	Like -f, but all components must exist"
+ //usage:     "\n	-v	Verbose"
+ //usage:	)
+ 
+@@ -71,7 +72,7 @@
+ 	unsigned opt;
+ 
+ 	/* -n must use bit 0 (see printf below) */
+-	opt = getopt32(argv, "^" "n" IF_FEATURE_READLINK_FOLLOW("fvsq")
++	opt = getopt32(argv, "^" "n" IF_FEATURE_READLINK_FOLLOW("fvsqe")
+                        "\0" "=1");
+ 
+ 	/* compat: coreutils readlink reports errors silently via exit code */
+@@ -79,8 +80,12 @@
+ 		logmode = LOGMODE_NONE;
+ 
+ 	/* NOFORK: only one alloc is allowed; must free */
+-	if (opt & 2) { /* -f */
++	if (opt & (2|32)) { /* -f or -e */
+ 		buf = xmalloc_realpath_coreutils(argv[optind]);
++		if (buf && (opt & 32) && access(buf, F_OK) != 0) {
++			free(buf);
++			buf = NULL;
++		}
+ 	} else {
+ 		buf = xmalloc_readlink_or_warn(argv[optind]);
+ 	}

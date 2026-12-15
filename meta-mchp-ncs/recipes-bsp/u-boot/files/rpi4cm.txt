@@ -1,0 +1,35 @@
+# uboot.env source for rpi4cm; mkenvimage builds it in u-boot-mchp_2021.04.bb
+# A valid stored env replaces the compiled-in rpi.env, so nothing is inherited
+
+baudrate=115200
+stdin=serial
+stdout=serial,vidconsole
+stderr=serial,vidconsole
+
+# rpi.env policy: all ones means use the DTB and initrd in place, never relocate
+fdt_high=ffffffffffffffff
+initrd_high=ffffffffffffffff
+
+# FIT load address; must stay above the DTB destination 0x0e000000
+loadaddr=0x10000000
+
+# FIT configuration to boot: rpi, rpi-lan969x or pcb8309
+pcb=rpi
+
+console=ttyS0,115200
+bootargs_extra=8250.nr_uarts=1 earlycon loglevel=9
+setup=setenv bootargs console=${console} ${rootargs} ${bootargs_extra}
+
+# eMMC rootfs for the bare FIT, ram rootfs for the full FIT that embeds a squashfs
+rootargs_mmc=setenv rootargs root=/dev/mmcblk1p2 rw rootfstype=ext4 rootwait noinitrd
+rootargs_ram=setenv rootargs root=/dev/ram0 rw rootfstype=squashfs
+
+# Give bootargs a valid value before autoboot so a bare bootm also works
+preboot=run rootargs_mmc ; run setup
+
+bootdelay=2
+bootcmd=run rootargs_mmc ; run setup ; load mmc 0:1 ${loadaddr} fit.itb ; bootm ${loadaddr}#${pcb}
+
+# Network boot of the full FIT that embeds the rootfs; override bootimage as needed
+bootimage=rpi4cm.itb
+bootcmd_network=run rootargs_ram ; run setup ; dhcp ${loadaddr} ${bootimage} ; bootm ${loadaddr}#${pcb}

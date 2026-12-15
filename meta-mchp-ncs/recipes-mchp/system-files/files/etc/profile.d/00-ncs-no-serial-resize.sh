@@ -1,0 +1,3 @@
+FIRSTTIMESETUP=0
+export COLUMNS="${COLUMNS:-80}"
+export LINES="${LINES:-24}"

@@ -1,0 +1,1 @@
+This configuration is for the Microchip NCS Ethernet Switch systems

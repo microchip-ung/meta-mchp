@@ -1,0 +1,4 @@
+{
+    "description": "The git commit date of this file is used as REPRODUCIBLE_TIMESTAMP_ROOTFS during Yocto builds. Commit this file to update the filesystem timestamp for reproducible images.",
+    "timestamp": "2026-06-24 11:37:00"
+}

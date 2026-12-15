@@ -1,0 +1,8 @@
+#!/bin/sh
+
+for dev in /sys/class/net/*; do
+	[ -d "$dev/dsa" ] || continue
+	ethtool -K "${dev##*/}" gro off >/dev/null
+done
+
+exit 0
